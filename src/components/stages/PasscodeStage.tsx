@@ -165,7 +165,7 @@ export function PasscodeStage({
             ? 'Not quite right — try our special anniversary date'
             : showHint
               ? passcodeHint
-              : 'Our anniversary keepsake is waiting inside'}
+              : 'For Geeta, from Aayush — enter our date to unlock'}
         </p>
 
         {/* 4 Passcode Digit Slots */}

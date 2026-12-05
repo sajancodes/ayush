@@ -216,7 +216,7 @@ fun GiftFinaleScreen(
                         }
 
                         Text(
-                            text = "Here's to forever together, $recipientName.",
+                            text = "Here's to forever together, $recipientName — love always, Aayush.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = RosePalette.InkMuted,
                             textAlign = TextAlign.Center

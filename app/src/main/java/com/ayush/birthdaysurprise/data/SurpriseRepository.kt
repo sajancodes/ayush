@@ -50,7 +50,7 @@ class SurpriseRepository(context: Context) {
     }
 
     private companion object {
-        const val PREFS_NAME = "ayush_anniversary_surprise_prefs_v2"
+        const val PREFS_NAME = "aayush_geeta_anniversary_prefs_v4"
         const val KEY_RECIPIENT = "recipient_name"
         const val KEY_PASSCODE = "passcode"
         const val KEY_HINT = "passcode_hint"

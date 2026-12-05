@@ -24,7 +24,8 @@ export function EnvelopeLetterStage({
   const [charCount, setCharCount] = useState(0);
 
   const fullText = useMemo(() => {
-    return `Dearest ${recipientName},\n\n${paragraphs.join('\n\n')}\n\n${signoff}`;
+    const letterName = recipientName.trim().toLowerCase() === 'geeta' ? 'Nani' : recipientName;
+    return `Dearest ${letterName},\n\n${paragraphs.join('\n\n')}\n\n${signoff}`;
   }, [recipientName, paragraphs, signoff]);
 
   useEffect(() => {

@@ -42,11 +42,11 @@ export function PersonalizeDrawer({
       .map((p) => p.trim())
       .filter(Boolean);
     onSave({
-      recipientName: recipientName.trim() || 'My Love',
+      recipientName: recipientName.trim() || 'Geeta',
       passcode,
       passcodeHint: passcodeHint.trim() || 'Our special four-digit anniversary date',
       letterParagraphs: paragraphs.length > 0 ? paragraphs : config.letterParagraphs,
-      senderSignoff: senderSignoff.trim() || 'Forever & always yours',
+      senderSignoff: senderSignoff.trim() || 'Forever & always yours, Aayush',
     });
     onClose();
   };
@@ -99,7 +99,7 @@ export function PersonalizeDrawer({
                   type="text"
                   value={recipientName}
                   onChange={(e) => setRecipientName(e.target.value)}
-                  placeholder="My Love"
+                  placeholder="Geeta"
                   className="w-full rounded-xl border border-[#BE185D]/20 bg-white px-4 py-3 text-sm text-[#3B1228] focus:border-[#BE185D] focus:outline-none focus:ring-2 focus:ring-[#BE185D]/20"
                 />
               </div>

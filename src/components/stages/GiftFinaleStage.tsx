@@ -129,7 +129,8 @@ export function GiftFinaleStage({
 
               <p className="mt-6 text-sm sm:text-base text-[#7A4B63]">
                 Here&apos;s to forever together,{' '}
-                <span className="font-semibold text-[#BE185D]">{recipientName}</span>.
+                <span className="font-semibold text-[#BE185D]">{recipientName}</span> — love always,{' '}
+                <span className="font-semibold text-[#3B1228]">Aayush</span>.
               </p>
             </motion.div>
           )}

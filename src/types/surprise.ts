@@ -101,7 +101,7 @@ export const MEMORY_PHOTOS: MemoryPhoto[] = [
 ];
 
 export const DEFAULT_CONFIG: SurpriseConfig = {
-  recipientName: 'My Love',
+  recipientName: 'Geeta',
   passcode: '1206',
   passcodeHint: 'Our special four-digit anniversary date',
   balloonWords: ['Forever', 'starts', 'with', 'you'],
@@ -111,14 +111,14 @@ export const DEFAULT_CONFIG: SurpriseConfig = {
     'My heart, my home, my always',
     'Forever feels too short with you',
     'Cheers to us & every tomorrow',
-    'So lucky to love you',
+    'So lucky to love you, Geeta',
   ],
   letterParagraphs: [
-    'Happy Anniversary to the one who has turned every ordinary day of my life into my favorite story.',
+    'Happy Anniversary, Nani — to the one who has turned every ordinary day of my life into my favorite story.',
     'Looking back at every laugh we have shared, every quiet evening together, and every place we have stood side by side, my heart only grows fuller knowing I get to love you.',
     'Thank you for your tenderness, your patience, and the effortless way you make the world feel softer and brighter just by holding my hand.',
     'Here is to every memory behind us and every beautiful chapter still waiting ahead. I choose you today, tomorrow, and for all of our years to come.',
   ],
-  senderSignoff: 'Forever & always yours',
+  senderSignoff: 'Forever & always yours,\nAayush',
   photos: MEMORY_PHOTOS,
 };

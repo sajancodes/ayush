@@ -2,6 +2,7 @@ package com.ayush.birthdaysurprise.ui.screens
 
 import android.content.Context
 import android.graphics.BitmapFactory
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -9,7 +10,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -28,6 +31,8 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.ZoomIn
+import androidx.compose.material.icons.rounded.ZoomOut
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -48,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -55,10 +61,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
@@ -66,10 +75,8 @@ import com.ayush.birthdaysurprise.model.MemoryPhoto
 import com.ayush.birthdaysurprise.ui.theme.RosePalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.math.PI
-import kotlin.math.cos
+import kotlin.math.ceil
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 private const val INTRO_NOTE_ID = -1
 
@@ -83,13 +90,15 @@ fun PolaroidDeckScreen(
     if (photos.isEmpty()) return
 
     var zoomedPhoto by remember { mutableStateOf<MemoryPhoto?>(null) }
+    var boardScale by remember { mutableFloatStateOf(0.92f) }
+    val animatedScale by animateFloatAsState(targetValue = boardScale, label = "boardScale")
     var maxZ by remember { mutableFloatStateOf(photos.size + 10f) }
 
     val offsets = remember(photos) {
         mutableStateMapOf<Int, Offset>().apply {
             photos.forEachIndexed { idx, p ->
-                val ox = ((idx % 3) - 1) * 10f
-                val oy = ((idx % 4) - 1.5f) * 8f
+                val ox = ((idx % 3) - 1) * 8f
+                val oy = ((idx % 4) - 1.5f) * 6f
                 put(p.id, Offset(ox, oy))
             }
             put(INTRO_NOTE_ID, Offset.Zero)
@@ -110,21 +119,9 @@ fun PolaroidDeckScreen(
         zOrders[id] = maxZ
     }
 
-    fun scatterAll() {
-        photos.forEachIndexed { idx, photo ->
-            val angle = (idx.toFloat() / photos.size) * 2.0 * PI - PI / 2.0
-            val ring = if (idx % 2 == 0) 1f else 0.6f
-            val sx = (cos(angle) * 220f * ring).toFloat()
-            val sy = (sin(angle) * 240f * ring).toFloat()
-            offsets[photo.id] = Offset(sx, sy)
-        }
-        offsets[INTRO_NOTE_ID] = Offset(-190f, -260f)
-        onPhotoSwiped()
-    }
-
     fun restackAll() {
         photos.forEachIndexed { idx, p ->
-            offsets[p.id] = Offset(((idx % 3) - 1) * 10f, ((idx % 4) - 1.5f) * 8f)
+            offsets[p.id] = Offset(((idx % 3) - 1) * 8f, ((idx % 4) - 1.5f) * 6f)
             zOrders[p.id] = (photos.size - idx).toFloat()
         }
         maxZ += 12f
@@ -136,45 +133,69 @@ fun PolaroidDeckScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = "Our Sweetest Moments",
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineSmall,
                 color = RosePalette.BerryPrimary,
                 textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Pull & place every Polaroid anywhere on your screen",
-                style = MaterialTheme.typography.bodyMedium,
+                text = "Drag & arrange every photo anywhere on your screen",
+                style = MaterialTheme.typography.labelMedium,
                 color = RosePalette.InkMuted,
                 textAlign = TextAlign.Center
             )
         }
 
-        // Full-Screen Free-Drag Polaroid Collage Table
-        Box(
+        // Spacious Zoomed-Out Free-Drag Polaroid Table for Mobile Screens
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
             contentAlignment = Alignment.Center
         ) {
+            val density = LocalDensity.current
+            val boardWidthPx = with(density) { maxWidth.toPx() }
+            val boardHeightPx = with(density) { maxHeight.toPx() }
+
+            fun scatterToFit() {
+                val halfW = (boardWidthPx / 2f - 140f).coerceAtLeast(110f)
+                val halfH = (boardHeightPx / 2f - 165f).coerceAtLeast(140f)
+                val cols = 3
+                val rows = ceil(photos.size / cols.toFloat()).toInt().coerceAtLeast(1)
+
+                photos.forEachIndexed { idx, photo ->
+                    val col = idx % cols
+                    val row = idx / cols
+                    val nx = col.toFloat() / (cols - 1) - 0.5f
+                    val ny = if (rows > 1) row.toFloat() / (rows - 1) - 0.5f else 0f
+                    val jx = ((idx * 17) % 21) - 10f
+                    val jy = ((idx * 23) % 21) - 10f
+                    offsets[photo.id] = Offset(nx * halfW * 1.85f + jx, ny * halfH * 1.72f + jy)
+                }
+                offsets[INTRO_NOTE_ID] = Offset(-halfW * 0.85f, -halfH * 0.85f)
+                onPhotoSwiped()
+            }
+
             photos.forEach { photo ->
                 val currentOffset = offsets[photo.id] ?: Offset.Zero
                 val z = zOrders[photo.id] ?: 1f
 
                 PolaroidFrameCard(
                     photo = photo,
+                    compact = true,
                     modifier = Modifier
                         .zIndex(z)
-                        .width(256.dp)
+                        .width(134.dp)
                         .offset {
                             IntOffset(currentOffset.x.roundToInt(), currentOffset.y.roundToInt())
                         }
+                        .scale(animatedScale)
                         .rotate(photo.tiltDegrees)
                         .pointerInput(photo.id) {
                             detectDragGestures(
@@ -200,18 +221,19 @@ fun PolaroidDeckScreen(
             val introOffset = offsets[INTRO_NOTE_ID] ?: Offset.Zero
             val introZ = zOrders[INTRO_NOTE_ID] ?: (photos.size + 8f)
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = RosePalette.CreamPaper,
                 border = BorderStroke(1.5.dp, RosePalette.AntiqueGold.copy(alpha = 0.65f)),
-                shadowElevation = 10.dp,
+                shadowElevation = 8.dp,
                 modifier = Modifier
                     .zIndex(introZ)
-                    .width(264.dp)
-                    .height(332.dp)
+                    .width(140.dp)
+                    .height(178.dp)
                     .offset {
                         IntOffset(introOffset.x.roundToInt(), introOffset.y.roundToInt())
                     }
-                    .rotate(-1.4f)
+                    .scale(animatedScale)
+                    .rotate(-1.6f)
                     .pointerInput(INTRO_NOTE_ID) {
                         detectDragGestures(
                             onDragStart = {
@@ -229,34 +251,39 @@ fun PolaroidDeckScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(24.dp),
+                        .padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(30.dp)
                             .background(Color(0xFFFCE7F3), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.OpenWith,
                             contentDescription = null,
-                            tint = RosePalette.BerryPrimary
+                            tint = RosePalette.BerryPrimary,
+                            modifier = Modifier.size(16.dp)
                         )
                     }
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = "Drag the pictures",
-                            style = MaterialTheme.typography.headlineMedium.copy(fontStyle = FontStyle.Italic),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontStyle = FontStyle.Italic,
+                                fontSize = 17.sp,
+                                lineHeight = 20.sp
+                            ),
                             color = RosePalette.BerryPrimary,
                             textAlign = TextAlign.Center
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Move this note aside, then pull each memory underneath and place them anywhere on your screen.",
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = "Move this note aside & place every photo anywhere.",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.sp),
                             color = RosePalette.InkMuted,
                             textAlign = TextAlign.Center
                         )
@@ -264,78 +291,121 @@ fun PolaroidDeckScreen(
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Favorite,
                             contentDescription = null,
                             tint = RosePalette.BerryPrimary,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(12.dp)
                         )
                         Text(
-                            text = "Grab & place anywhere",
-                            style = MaterialTheme.typography.labelMedium,
+                            text = "Grab & drag",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                             color = RosePalette.AntiqueGold
                         )
                     }
                 }
             }
+
+            // Scatter / Restack / Zoom controls pinned above dragged cards
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .zIndex(9999f)
+                    .fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(
+                        onClick = { scatterToFit() },
+                        border = BorderStroke(1.dp, RosePalette.AntiqueGold.copy(alpha = 0.6f)),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = RosePalette.AntiqueGold,
+                            modifier = Modifier
+                                .size(16.dp)
+                                .padding(end = 4.dp)
+                        )
+                        Text("Scatter", style = MaterialTheme.typography.labelMedium, color = RosePalette.InkPrimary)
+                    }
+                    OutlinedButton(
+                        onClick = { restackAll() },
+                        border = BorderStroke(1.dp, RosePalette.HairlineRose),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Replay,
+                            contentDescription = null,
+                            tint = RosePalette.InkMuted,
+                            modifier = Modifier
+                                .size(16.dp)
+                                .padding(end = 4.dp)
+                        )
+                        Text("Restack", style = MaterialTheme.typography.labelMedium, color = RosePalette.InkMuted)
+                    }
+                    Surface(
+                        onClick = { boardScale = (boardScale - 0.14f).coerceAtLeast(0.65f) },
+                        shape = RoundedCornerShape(12.dp),
+                        color = RosePalette.CreamPaper.copy(alpha = 0.92f),
+                        border = BorderStroke(1.dp, RosePalette.HairlineRose),
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.ZoomOut,
+                                contentDescription = "Zoom out photos",
+                                tint = RosePalette.InkMuted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                    Surface(
+                        onClick = { boardScale = (boardScale + 0.14f).coerceAtMost(1.2f) },
+                        shape = RoundedCornerShape(12.dp),
+                        color = RosePalette.CreamPaper.copy(alpha = 0.92f),
+                        border = BorderStroke(1.dp, RosePalette.HairlineRose),
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.ZoomIn,
+                                contentDescription = "Zoom in photos",
+                                tint = RosePalette.InkMuted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
         }
 
-        Column(
+        Button(
+            onClick = onContinue,
+            colors = ButtonDefaults.buttonColors(containerColor = RosePalette.BerryPrimary),
+            shape = RoundedCornerShape(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 6.dp, vertical = 4.dp)
+                .height(48.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedButton(
-                    onClick = { scatterAll() },
-                    border = BorderStroke(1.dp, RosePalette.AntiqueGold.copy(alpha = 0.6f)),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AutoAwesome,
-                        contentDescription = null,
-                        tint = RosePalette.AntiqueGold,
-                        modifier = Modifier.padding(end = 6.dp)
-                    )
-                    Text("Scatter All", color = RosePalette.InkPrimary)
-                }
-                OutlinedButton(
-                    onClick = { restackAll() },
-                    border = BorderStroke(1.dp, RosePalette.HairlineRose),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Replay,
-                        contentDescription = null,
-                        tint = RosePalette.InkMuted,
-                        modifier = Modifier.padding(end = 6.dp)
-                    )
-                    Text("Restack", color = RosePalette.InkMuted)
-                }
-            }
-
-            Button(
-                onClick = onContinue,
-                colors = ButtonDefaults.buttonColors(containerColor = RosePalette.BerryPrimary),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp)
-            ) {
-                Text("Continue to love letter", style = MaterialTheme.typography.labelLarge)
-            }
+            Text("Continue to love letter", style = MaterialTheme.typography.labelLarge)
         }
     }
 
@@ -352,7 +422,7 @@ fun PolaroidDeckScreen(
                     .padding(20.dp),
                 contentAlignment = Alignment.Center
             ) {
-                PolaroidFrameCard(photo = photo, modifier = Modifier.fillMaxWidth())
+                PolaroidFrameCard(photo = photo, compact = false, modifier = Modifier.fillMaxWidth())
                 IconButton(
                     onClick = { zoomedPhoto = null },
                     modifier = Modifier
@@ -369,27 +439,28 @@ fun PolaroidDeckScreen(
 @Composable
 fun PolaroidFrameCard(
     photo: MemoryPhoto,
+    compact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val bitmap by rememberAssetImageBitmap(context = context, assetPath = photo.assetPath)
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(if (compact) 12.dp else 18.dp),
         color = RosePalette.CreamPaper,
         border = BorderStroke(1.dp, RosePalette.HairlineRose),
-        shadowElevation = 8.dp,
+        shadowElevation = if (compact) 6.dp else 8.dp,
         modifier = modifier
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(if (compact) 6.dp else 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(0.88f)
-                    .clip(RoundedCornerShape(10.dp))
+                    .aspectRatio(0.92f)
+                    .clip(RoundedCornerShape(if (compact) 8.dp else 10.dp))
                     .background(Color(0xFFFCE7F3)),
                 contentAlignment = Alignment.Center
             ) {
@@ -404,29 +475,40 @@ fun PolaroidFrameCard(
                 } else {
                     Text(
                         text = photo.caption,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.labelSmall,
                         color = RosePalette.InkMuted,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(16.dp)
+                        modifier = Modifier.padding(8.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(if (compact) 5.dp else 12.dp))
 
             Text(
                 text = photo.caption,
-                style = MaterialTheme.typography.headlineSmall.copy(fontStyle = FontStyle.Italic),
+                style = if (compact) {
+                    MaterialTheme.typography.labelMedium.copy(
+                        fontStyle = FontStyle.Italic,
+                        fontSize = 11.sp
+                    )
+                } else {
+                    MaterialTheme.typography.headlineSmall.copy(fontStyle = FontStyle.Italic)
+                },
                 color = RosePalette.BerryPrimary,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = photo.subCaption,
-                style = MaterialTheme.typography.labelMedium,
-                color = RosePalette.InkMuted,
-                textAlign = TextAlign.Center
-            )
+            if (!compact) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = photo.subCaption,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = RosePalette.InkMuted,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }

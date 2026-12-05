@@ -33,24 +33,23 @@ export default function App() {
     []
   );
 
-  const navigateTo = useCallback((nextIndex: number) => {
-    setStageIndex((prev) => {
+  const navigateTo = useCallback(
+    (nextIndex: number) => {
       const clamped = Math.max(0, Math.min(TOTAL_STAGES - 1, nextIndex));
-      setDirection(clamped >= prev ? 1 : -1);
+      setDirection(clamped >= stageIndex ? 1 : -1);
       setSkyMood(clamped === 7 ? 'celebration' : 'pastel');
-      return clamped;
-    });
-  }, []);
+      setStageIndex(clamped);
+    },
+    [stageIndex]
+  );
 
   const handleToggleSound = () => {
-    setSoundEnabled((prev) => {
-      const next = !prev;
-      musicBox.setEnabled(next);
-      if (next && stageIndex > 0) {
-        musicBox.startMelody();
-      }
-      return next;
-    });
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    musicBox.setEnabled(next);
+    if (next && stageIndex > 0) {
+      musicBox.startMelody();
+    }
   };
 
   const handleReplay = () => {

@@ -208,7 +208,7 @@ fun PasscodeScreen(
                 text = when {
                     isError -> "Not quite right — try our special anniversary date"
                     showHint -> passcodeHint
-                    else -> "Our anniversary keepsake is waiting inside"
+                    else -> "For Geeta, from Aayush — enter our date to unlock"
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (isError) RosePalette.CrimsonRose else RosePalette.InkMuted

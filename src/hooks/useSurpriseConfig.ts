@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { DEFAULT_CONFIG, SurpriseConfig } from '../types/surprise';
 
-const STORAGE_KEY = 'ayush_romantic_anniversary_config_v2';
+const STORAGE_KEY = 'aayush_geeta_anniversary_config_v4';
 
 function loadStoredConfig(): SurpriseConfig {
   try {

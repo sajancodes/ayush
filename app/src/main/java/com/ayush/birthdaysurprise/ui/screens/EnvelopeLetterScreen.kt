@@ -76,9 +76,10 @@ fun EnvelopeLetterScreen(
     var revealedCount by remember { mutableIntStateOf(0) }
 
     val fullText = remember(recipientName, paragraphs, signoff) {
+        val letterName = if (recipientName.trim().equals("Geeta", ignoreCase = true)) "Nani" else recipientName
         buildString {
             append("Dearest ")
-            append(recipientName)
+            append(letterName)
             append(",\n\n")
             paragraphs.forEach { p ->
                 append(p)

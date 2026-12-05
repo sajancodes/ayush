@@ -96,11 +96,11 @@ class BirthdayViewModel(
             .filter { it.isNotEmpty() }
 
         val updated = _uiState.value.config.copy(
-            recipientName = recipientName.trim().ifEmpty { "My Love" },
+            recipientName = recipientName.trim().ifEmpty { "Geeta" },
             passcode = cleanCode,
-            passcodeHint = hint.trim().ifEmpty { "Our special four-digit date" },
+            passcodeHint = hint.trim().ifEmpty { "Our special four-digit anniversary date" },
             letterParagraphs = paragraphs.ifEmpty { _uiState.value.config.letterParagraphs },
-            senderSignoff = signoff.trim().ifEmpty { "Forever & always yours" }
+            senderSignoff = signoff.trim().ifEmpty { "Forever & always yours,\nAayush" }
         )
         repository.saveConfig(updated)
         _uiState.update { it.copy(config = updated, isPersonalizeOpen = false) }

@@ -26,6 +26,9 @@ export function CandleBlowStage({
   const audioCtxRef = useRef<AudioContext | null>(null);
   const rafRef = useRef<number | null>(null);
   const extinguishedRef = useRef(false);
+  const blowProgressRef = useRef(0);
+  const onExtinguishedRef = useRef(onExtinguished);
+  onExtinguishedRef.current = onExtinguished;
 
   const stopMic = useCallback(() => {
     if (rafRef.current !== null) {
@@ -46,14 +49,28 @@ export function CandleBlowStage({
   const triggerExtinguish = useCallback(() => {
     if (extinguishedRef.current) return;
     extinguishedRef.current = true;
+    blowProgressRef.current = 1;
     stopMic();
     setIsHolding(false);
     setBreathLevel(0);
     setBlowProgress(1);
     setExtinguished(true);
     musicBox.playWishShimmer();
-    onExtinguished();
-  }, [onExtinguished, stopMic]);
+    onExtinguishedRef.current();
+  }, [stopMic]);
+
+  const advanceBlowProgress = useCallback(
+    (delta: number) => {
+      if (extinguishedRef.current) return;
+      const next = Math.min(1, blowProgressRef.current + delta);
+      blowProgressRef.current = next;
+      setBlowProgress(next);
+      if (next >= 1) {
+        triggerExtinguish();
+      }
+    },
+    [triggerExtinguish]
+  );
 
   useEffect(() => {
     return () => stopMic();
@@ -97,15 +114,11 @@ export function CandleBlowStage({
         setBreathLevel(level);
 
         if (level > 0.22) {
-          setBlowProgress((prev) => {
-            const next = Math.min(1, prev + level * 0.045);
-            if (next >= 1) {
-              triggerExtinguish();
-            }
-            return next;
-          });
+          advanceBlowProgress(level * 0.045);
         }
-        rafRef.current = window.requestAnimationFrame(tick);
+        if (!extinguishedRef.current) {
+          rafRef.current = window.requestAnimationFrame(tick);
+        }
       };
       rafRef.current = window.requestAnimationFrame(tick);
     } catch {
@@ -118,19 +131,13 @@ export function CandleBlowStage({
     if (!isHolding || extinguished) return;
     setBreathLevel(0.85);
     const interval = window.setInterval(() => {
-      setBlowProgress((prev) => {
-        const next = Math.min(1, prev + 0.065);
-        if (next >= 1) {
-          triggerExtinguish();
-        }
-        return next;
-      });
+      advanceBlowProgress(0.065);
     }, 50);
     return () => {
       window.clearInterval(interval);
       if (!isListeningMic) setBreathLevel(0);
     };
-  }, [isHolding, extinguished, isListeningMic, triggerExtinguish]);
+  }, [isHolding, extinguished, isListeningMic, advanceBlowProgress]);
 
   const flameTilt = breathLevel * 32;
   const flameScale = Math.max(0.42, 1 - blowProgress * 0.48);

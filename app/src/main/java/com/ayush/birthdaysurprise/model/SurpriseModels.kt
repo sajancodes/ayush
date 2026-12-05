@@ -40,7 +40,7 @@ data class BurstRequest(
 )
 
 data class SurpriseConfig(
-    val recipientName: String = "My Love",
+    val recipientName: String = "Geeta",
     val passcode: String = "1206",
     val passcodeHint: String = "Our special four-digit anniversary date",
     val balloonWords: List<String> = listOf("Forever", "starts", "with", "you"),
@@ -50,15 +50,15 @@ data class SurpriseConfig(
         "My heart, my home, my always",
         "Forever feels too short with you",
         "Cheers to us & every tomorrow",
-        "So lucky to love you"
+        "So lucky to love you, Geeta"
     ),
     val letterParagraphs: List<String> = listOf(
-        "Happy Anniversary to the one who has turned every ordinary day of my life into my favorite story.",
+        "Happy Anniversary, Nani — to the one who has turned every ordinary day of my life into my favorite story.",
         "Looking back at every laugh we have shared, every quiet evening together, and every place we have stood side by side, my heart only grows fuller knowing I get to love you.",
         "Thank you for your tenderness, your patience, and the effortless way you make the world feel softer and brighter just by holding my hand.",
         "Here is to every memory behind us and every beautiful chapter still waiting ahead. I choose you today, tomorrow, and for all of our years to come."
     ),
-    val senderSignoff: String = "Forever & always yours",
+    val senderSignoff: String = "Forever & always yours,\nAayush",
     val memoryPhotos: List<MemoryPhoto> = DefaultSurpriseData.photos
 )
 
